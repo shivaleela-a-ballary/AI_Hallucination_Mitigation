@@ -407,14 +407,37 @@ backend/tests/test_uploads_api.py ................. PASSED                [100%]
 
 ## 12. Getting Started
 
-Follow these step-by-step instructions to clone, configure, and run the system locally on **Windows** (PowerShell).
+Follow these instructions to clone, configure, and run the system on **Windows** (1-click automatic setup or manual steps).
 
 ### Prerequisites
-- **Python**: Version 3.10 or higher
-- **Node.js / Bun**: Bun v1.1+ (or Node.js v20+)
-- **Git**
+- **Python**: Version 3.10 or higher ([python.org](https://www.python.org/downloads/) — check *"Add python.exe to PATH"*)
+- **Node.js**: Version 20+ LTS ([nodejs.org](https://nodejs.org/)) — includes `npm`
+- **Git** *(optional — you can also download the ZIP from GitHub)*
 
 ---
+
+### Option A: 1-Click Quick Start (Recommended for a New Laptop)
+
+1. Download or clone the repository:
+   ```powershell
+   git clone https://github.com/shivaleela-a-ballary/AI_Hallucination_Mitigation.git
+   cd AI_Hallucination_Mitigation
+   ```
+2. **Double-click `run_project.bat`** (or run `.\run_project.ps1` in PowerShell).
+
+On the first run, the launcher automatically:
+- Creates the Python virtual environment (`venv\`)
+- Installs all backend dependencies (`backend\requirements.txt`)
+- Creates `backend\.env` from `backend\.env.example` *(add optional API keys like `OPENAI_API_KEY` or `MONGODB_URI` anytime)*
+- Installs frontend packages (`npm install` in `frontend\`)
+- Starts both the FastAPI backend (`http://127.0.0.1:8000`) and Vite frontend (`http://localhost:8080`)
+- Opens the app in your default browser
+
+> **Note:** On the very first startup, the backend may take 30–60 seconds while Hugging Face downloads and loads default model weights (`all-MiniLM-L6-v2` and `nli-deberta-v3-small`). Local datasets (`data/`) and custom trained checkpoints (`models/`) are excluded from Git via `.gitignore` due to GitHub file size limits; the app works out of the box with multi-source live retrieval (PubMed, arXiv, Crossref, Semantic Scholar, Wikipedia) and custom document uploads.
+
+---
+
+### Option B: Manual Setup
 
 ### Step 1: Clone the Repository
 ```powershell
@@ -436,21 +459,15 @@ pip install -r backend/requirements.txt
 ```
 
 ### Step 3: Configure Environment Variables
-Create a `.env` file inside the `backend/` directory (or use the default configuration):
+Copy the example environment file inside `backend/`:
 ```powershell
-# Optional: backend/.env
-APP_ENV=development
-APP_NAME="AI Hallucination Mitigation System"
-API_PORT=8000
-MONGODB_URI=mongodb://localhost:27017/hallucination_mitigation
-CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000"]
+Copy-Item backend\.env.example backend\.env
 ```
-*(Note: If MongoDB is not running locally, the system automatically uses in-memory and local file stores for history and uploads).*
+*(Optional: fill in `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `MONGODB_URI`. If MongoDB is not configured locally, the system automatically uses in-memory and local file stores for history and uploads).*
 
 ### Step 4: Start the FastAPI Backend Server
 ```powershell
-$env:PYTHONPATH='backend'
-.\venv\Scripts\python.exe -m uvicorn api.app:app --reload --host 127.0.0.1 --port 8000
+.\venv\Scripts\python.exe -m uvicorn api.app:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
 ```
 The backend API documentation will be available at:
 - **Swagger UI**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
@@ -464,13 +481,13 @@ Open a separate PowerShell terminal window:
 cd frontend
 
 # Install frontend packages
-bun install
+npm install
 
 # Start Vite / TanStack Start development server
-bun dev
+npm run dev
 ```
 The frontend application will start at:
-- **Application URL**: [http://localhost:3000](http://localhost:3000)
+- **Application URL**: [http://localhost:8080](http://localhost:8080)
 
 ---
 
