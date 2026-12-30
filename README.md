@@ -403,9 +403,60 @@ backend/tests/test_uploads_api.py ................. PASSED                [100%]
 - **Server / Nitro Bundle**: 2,590 modules transformed cleanly in 4.21s.
 - **Errors**: **0 errors**.
 
+### 3. Empirical Benchmark Results (Tables III, IV & V)
+Measured on the real SciFact dev benchmark (`data/scifact/claims_dev.jsonl`, 5,183-paper corpus) with zero simulation — full report in [`results_summary.md`](results_summary.md) and raw JSON outputs in [`evaluation/results/`](evaluation/results/).
+
+- **Evidence Retrieval (300 claims, Table IV):**
+  | Retrieval Method | Recall@1 | Recall@5 | Recall@10 | MRR |
+  | :--- | :---: | :---: | :---: | :---: |
+  | BM25 | 0.523 | 0.757 | 0.797 | 0.619 |
+  | Dense (`all-MiniLM-L6-v2`) | 0.497 | 0.727 | 0.793 | 0.598 |
+  | Hybrid | 0.583 | 0.783 | 0.850 | 0.671 |
+  | Hybrid + RRF | 0.533 | 0.763 | 0.847 | 0.638 |
+
+- **Hallucination Detection (100 stratified claims, Table III):**
+  | Method | Precision | Recall | Macro-F1 | Latency |
+  | :--- | :---: | :---: | :---: | :---: |
+  | Base LLM | 0.187 | 0.349 | 0.213 | 0.213s |
+  | Dense RAG | 0.462 | 0.481 | 0.459 | 1.719s |
+  | BM25 RAG | 0.442 | 0.441 | 0.440 | 2.203s |
+  | Hybrid RAG | 0.420 | 0.433 | 0.422 | 0.197s |
+  | Proposed Framework | 0.374 | 0.391 | 0.378 | 0.458s |
+
+- **Ablation Study (100 stratified claims, Table V):**
+  | Configuration | Macro-F1 | Δ Macro-F1 |
+  | :--- | :---: | :---: |
+  | Full Framework | 0.355 | 0.000 |
+  | Without NLI | 0.180 | -0.175 |
+  | Without Dense Retrieval | 0.402 | +0.047 |
+  | Without BM25/RRF | 0.299 | -0.056 |
+  | Without Uncertainty | 0.302 | -0.054 |
+  | Without Contradiction Rules | 0.341 | -0.015 |
+  | Without Claim Decomposition | 0.382 | +0.026 |
+
 ---
 
 ## 12. Getting Started
+
+### Repository Structure
+```text
+AI_Hallucination_Mitigation/
+├── backend/                  # FastAPI server, verification pipeline, retrieval providers, tests
+│   ├── api/                  # Routes, config, MongoDB manager, RAG & LLM services
+│   ├── verification/         # NLI verifier, contradiction rules, forensics, risk, correction
+│   ├── retrieval/            # Multi-source providers (PubMed, arXiv, Crossref, SciFact, etc.)
+│   ├── .env.example          # Safe env template (auto-copied to backend/.env on first launch)
+│   └── requirements.txt      # Backend Python dependencies
+├── frontend/                 # React 19 + TanStack Start + Vite UI (http://localhost:8080)
+├── evaluation/               # Reproducible benchmark scripts & saved raw JSON results
+├── paper/                    # LaTeX research paper sources
+├── scratch/                  # Report generation and layout assembly scripts
+├── docs/                     # Architecture, SRS, API, and design documentation
+├── requirements.txt          # Root pointer (-r backend/requirements.txt)
+├── results_summary.md        # Real experimental results & hypothesis tests
+├── run_project.bat           # 1-click Windows CMD auto-setup & launcher
+└── run_project.ps1           # 1-click Windows PowerShell auto-setup & launcher
+```
 
 Follow these instructions to clone, configure, and run the system on **Windows** (1-click automatic setup or manual steps).
 
@@ -433,7 +484,13 @@ On the first run, the launcher automatically:
 - Starts both the FastAPI backend (`http://127.0.0.1:8000`) and Vite frontend (`http://localhost:8080`)
 - Opens the app in your default browser
 
-> **Note:** On the very first startup, the backend may take 30–60 seconds while Hugging Face downloads and loads default model weights (`all-MiniLM-L6-v2` and `nli-deberta-v3-small`). Local datasets (`data/`) and custom trained checkpoints (`models/`) are excluded from Git via `.gitignore` due to GitHub file size limits; the app works out of the box with multi-source live retrieval (PubMed, arXiv, Crossref, Semantic Scholar, Wikipedia) and custom document uploads.
+> **Note:** First backend startup takes ~30–60 seconds while Hugging Face downloads/loads model weights.
+>
+> **Optional — Restoring Local SciFact Data & Trained Model (~460 MB):**
+> Large local datasets (`data/`) and trained checkpoints (`models/`) are excluded from Git via `.gitignore`.
+> - The app works out of the box without them using live multi-source retrieval (PubMed, arXiv, Crossref, Semantic Scholar, Wikipedia) and auto-downloaded Hugging Face weights (`all-MiniLM-L6-v2` and `nli-deberta-v3-small`).
+> - If you backed up your local SciFact data and final model (e.g., `AI_Hallucination_Backup`), copy `data\scifact\` (~39 MB) and the top-level files of `models\scifact\` (~420 MB — skipping intermediate `checkpoint-*` folders) into the project root before launching.
+> - `backend\.env` contains no required secrets by default; `run_project.bat` automatically creates it from `backend\.env.example`.
 
 ---
 
@@ -491,11 +548,15 @@ The frontend application will start at:
 
 ---
 
-### Step 6: Run Verification Tests
+### Step 6: Run Verification Tests & Benchmarks
 To run the full 57-test suite locally:
 ```powershell
 $env:PYTHONPATH='backend'
 .\venv\Scripts\python.exe -m pytest backend/tests -v
+```
+To reproduce the experimental benchmark tables (requires `data/scifact/`):
+```powershell
+.\venv\Scripts\python.exe evaluation/run_experiments.py
 ```
 
 ---
